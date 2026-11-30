@@ -241,10 +241,10 @@ public class Machine {
         int r1 = (operand >>> 4) & NIBBLE_MASK;
         int r2 = operand & NIBBLE_MASK;
         switch (opcode) {
-            case Opcode.ADDR -> setReg(r2, getReg(r2) + getReg(r1));
-            case Opcode.CLEAR -> setReg(r1, 0);
-            case Opcode.COMPR -> setCC(Integer.compare(signed(getReg(r1)), signed(getReg(r2))));
-            case Opcode.DIVR -> {
+            case Opcode.ADDR   -> setReg(r2, getReg(r2) + getReg(r1));
+            case Opcode.CLEAR  -> setReg(r1, 0);
+            case Opcode.COMPR  -> setCC(Integer.compare(signed(getReg(r1)), signed(getReg(r2))));
+            case Opcode.DIVR   -> {
                 int divisor = signed(getReg(r1));
                 if (divisor == 0) {
                     error("division by zero");
@@ -252,8 +252,8 @@ public class Machine {
                     setReg(r2, signed(getReg(r2)) / divisor);
                 }
             }
-            case Opcode.MULR -> setReg(r2, getReg(r2) * getReg(r1));
-            case Opcode.RMO -> setReg(r2, getReg(r1));
+            case Opcode.MULR   -> setReg(r2, getReg(r2) * getReg(r1));
+            case Opcode.RMO    -> setReg(r2, getReg(r1));
             case Opcode.SHIFTL -> {
                 int n = r2 + 1;
                 int val = getReg(r1);
@@ -264,9 +264,9 @@ public class Machine {
                 int val = signed(getReg(r1));
                 setReg(r1, val >> n);
             }
-            case Opcode.SUBR -> setReg(r2, getReg(r2) - getReg(r1));
-            case Opcode.SVC -> notImplemented(Opcode.mnemonic(opcode));
-            case Opcode.TIXR -> {
+            case Opcode.SUBR   -> setReg(r2, getReg(r2) - getReg(r1));
+            case Opcode.SVC    -> notImplemented(Opcode.mnemonic(opcode));
+            case Opcode.TIXR   -> {
                 int newX = getX() + 1;
                 setX(newX);
                 setCC(Integer.compare(signed(newX), signed(getReg(r1))));
