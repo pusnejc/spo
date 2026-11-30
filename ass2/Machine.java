@@ -194,6 +194,38 @@ public class Machine {
         int sndByte = fetch();
 
         if (execF2(fstByte, sndByte)) return;
+
+        int opcode = fstByte & 0xFC;
+        int ni = fstByte & 0x03;
+
+        boolean x = (sndByte & 0x80) != 0;
+        boolean b = (sndByte & 0x40) != 0;
+        boolean p = (sndByte & 0x20) != 0;
+        boolean e = (sndByte & 0x10) != 0;
+        int thrdByte = fetch();
+
+        int addr;
+        if (ni == 0) {
+            // old SIC: 15-bit address, only x allowed
+            addr = ((sndByte & 0x7F) << 8) | thrdByte;
+        } else if (e) {
+            // format 4: 20-bit absolute address
+            if (b || p) { invalidAddressing(); return; }
+            addr = ((sndByte & 0x0F) << 16) | (thrdByte << 8) | fetch();
+        } else {
+            // format 3: 12-bit offset
+            int offset = ((sndByte & 0x0F) << 8) | thrdByte;
+            if (b && p)     { invalidAddressing(); return; }
+            else if (p)     addr = getPC() + ((offset << 20) >> 20);   // signed 12-bit
+            else if (b)     addr = getB() + offset;                    // unsigned
+            else            addr = offset;                             // absolute
+        }
+        if (x) {
+            if (ni == 1 || ni == 2) { invalidAddressing(); return; }  // no indexing with # or @
+            addr += getX();
+        }
+
+        if (!execSICF3F4(opcode, ni, addr)) invalidOpcode(fstByte);
     }
 
     private boolean execF1(int opcode) {
@@ -239,6 +271,88 @@ public class Machine {
                 setX(newX);
                 setCC(Integer.compare(signed(newX), signed(getReg(r1))));
             }
+            default -> { return false; }
+        }
+        return true;
+    }
+
+    // final address to read from / store to / jump to
+    private int operandAddress(int ni, int addr) {
+        return ni == 2 ? getWord(addr) : addr;    // indirect: one more lookup
+    }
+
+    // word operand (LDA, ADD, COMP, ...)
+    private int operandWord(int ni, int addr) {
+        return ni == 1 ? addr : getWord(operandAddress(ni, addr));
+    }
+
+    // byte operand (LDCH, RD, WD, TD)
+    private int operandByte(int ni, int addr) {
+        return ni == 1 ? addr & BYTE_MASK : getByte(operandAddress(ni, addr));
+    }
+
+    private boolean execSICF3F4(int opcode, int ni, int operand) {
+        switch (opcode) {
+            case Opcode.ADD  -> setA(getA() + operandWord(ni, operand));
+            case Opcode.AND  -> setA(getA() & operandWord(ni, operand));
+            case Opcode.COMP -> setCC(Integer.compare(signed(getA()), signed(operandWord(ni, operand))));
+            case Opcode.DIV  -> {
+                int divisor = signed(operandWord(ni, operand));
+                if (divisor == 0) {
+                    error("division by zero");
+                } else {
+                    setA(signed(getA()) / divisor);
+                }
+            }
+            case Opcode.J    -> setPC(operandAddress(ni, operand));
+            case Opcode.JEQ  -> {
+                if (isEqual()) {
+                    setPC(operandAddress(ni, operand));
+                }
+            }
+            case Opcode.JGT  -> {
+                if (isGreater()) {
+                    setPC(operandAddress(ni, operand));
+                }
+            }
+            case Opcode.JLT  -> {
+                if (isLess()) {
+                    setPC(operandAddress(ni, operand));
+                }
+            }
+            case Opcode.JSUB -> {
+                setL(getPC());
+                setPC(operandAddress(ni, operand));
+            }
+            case Opcode.LDA  -> setA(operandWord(ni, operand));
+            case Opcode.LDB  -> setB(operandWord(ni, operand));
+            case Opcode.LDCH -> setA((getA() & ~BYTE_MASK) | operandByte(ni, operand));
+            case Opcode.LDL  -> setL(operandWord(ni, operand));
+            case Opcode.LDS  -> setS(operandWord(ni, operand));
+            case Opcode.LDT  -> setT(operandWord(ni, operand));
+            case Opcode.LDX  -> setX(operandWord(ni, operand));
+            case Opcode.MUL  -> setA(getA() * operandWord(ni, operand));
+            case Opcode.OR   -> setA(getA() | operandWord(ni, operand));
+            case Opcode.RD   -> setA((getA() & ~BYTE_MASK) | (getDevice(operandByte(ni, operand)).read() & BYTE_MASK));
+            case Opcode.RSUB -> setPC(getL());
+            case Opcode.STA  -> setWord(operandAddress(ni, operand), getA());
+            case Opcode.STB  -> setWord(operandAddress(ni, operand), getB());
+            case Opcode.STCH -> setByte(operandAddress(ni, operand), getA());
+            case Opcode.STL  -> setWord(operandAddress(ni, operand), getL());
+            case Opcode.STS  -> setWord(operandAddress(ni, operand), getS());
+            case Opcode.STSW -> setWord(operandAddress(ni, operand), getSW());
+            case Opcode.STT  -> setWord(operandAddress(ni, operand), getT());
+            case Opcode.STX  -> setWord(operandAddress(ni, operand), getX());
+            case Opcode.SUB  -> setA(getA() - operandWord(ni, operand));
+            case Opcode.TD   -> setCC(getDevice(operandByte(ni, operand)).test() ? -1 : 0);
+            case Opcode.TIX  -> {
+                setX(getX() + 1);
+                setCC(Integer.compare(signed(getX()), signed(operandWord(ni, operand))));
+            }
+            case Opcode.WD   -> getDevice(operandByte(ni, operand)).write((byte) getA());
+            case Opcode.ADDF, Opcode.COMPF, Opcode.DIVF, Opcode.LDF,
+                 Opcode.MULF, Opcode.STF, Opcode.SUBF,
+                 Opcode.LPS, Opcode.SSK, Opcode.STI -> notImplemented(Opcode.mnemonic(opcode));
             default -> { return false; }
         }
         return true;
