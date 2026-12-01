@@ -1,5 +1,8 @@
 package ass2;
 
+import java.util.Timer;
+import java.util.TimerTask;
+
 public class Machine {
 
     public static final int MAX_ADDRESS = 1048575;  // 1 MB - 1
@@ -15,6 +18,8 @@ public class Machine {
     private double F;
     private final byte[] memory;
     private final Device[] devices;
+    private volatile Timer timer;  // null when not running
+    private int speedHz = 1000;
 
     public Machine() {
         A = X = L = B = S = T = PC = SW = 0;
@@ -160,6 +165,7 @@ public class Machine {
     // ================= Errors =================
 
     private void error(String msg) {
+        stop();
         System.err.printf("Error at PC=0x%06X: %s%n", PC, msg);
     }
 
@@ -356,6 +362,60 @@ public class Machine {
             default -> { return false; }
         }
         return true;
+    }
+
+    // ===========================================
+
+    // ================== Clock ==================
+
+    public void step() {
+        int oldPC = getPC();
+        execute();
+        if (getPC() == oldPC) stop();    // halt on infinite loop
+    }
+
+    public void start() {
+        if (isRunning()) return;
+        long period = speedHz <= 1000 ? 1000L / speedHz : 1L;
+        int perTick = speedHz <= 1000 ? 1 : speedHz / 1000;
+
+        timer = new Timer(true);
+        timer.scheduleAtFixedRate(new TimerTask() {
+            @Override
+            public void run() {
+                for (int i = 0; i < perTick && isRunning(); i++) {
+                    step();
+                }
+            }
+        }, 0, period);
+    }
+
+    public void stop() {
+        Timer t = timer;
+        if (t != null) {
+            timer = null;
+            t.cancel();
+        }
+    }
+
+    public boolean isRunning() {
+        return timer != null;
+    }
+
+    public int getSpeed() {
+        return speedHz;
+    }
+
+    public void setSpeed(int speedHz) {
+        if (speedHz <= 0) {
+            System.err.println("Speed must be positive");
+            return;
+        }
+        this.speedHz = speedHz;
+        if (isRunning()) {
+            stop();
+            start();
+        }
     }
 
     // ===========================================
