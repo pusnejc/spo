@@ -20,6 +20,7 @@ public class Machine {
     private final Device[] devices;
     private volatile Timer timer;  // null when not running
     private int speedHz = 1000;
+    private int instrAddr;
 
     public Machine() {
         A = X = L = B = S = T = PC = SW = 0;
@@ -166,7 +167,7 @@ public class Machine {
 
     private void error(String msg) {
         stop();
-        System.err.printf("Error at PC=0x%06X: %s%n", PC, msg);
+        System.err.printf("Error at PC=0x%06X: %s%n", instrAddr, msg);
     }
 
     private void notImplemented(String mnemonic) {
@@ -193,6 +194,8 @@ public class Machine {
     }
 
     public void execute() {
+        instrAddr = getPC();
+
         int fstByte = fetch();
 
         if (execF1(fstByte)) return;
@@ -369,9 +372,8 @@ public class Machine {
     // ================== Clock ==================
 
     public void step() {
-        int oldPC = getPC();
         execute();
-        if (getPC() == oldPC) stop();    // halt on infinite loop
+        if (getPC() == instrAddr) stop();    // halt on infinite loop
     }
 
     public void start() {
