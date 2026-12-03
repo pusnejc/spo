@@ -2,6 +2,8 @@ package ass2;
 
 import java.util.Timer;
 import java.util.TimerTask;
+import java.io.Reader;
+import java.io.IOException;
 
 public class Machine {
 
@@ -417,6 +419,46 @@ public class Machine {
         if (isRunning()) {
             stop();
             start();
+        }
+    }
+
+    // ===========================================
+
+    // ================= Loader =================
+
+    public boolean loadSection(Reader r) {
+        stop();
+        try {
+            while (true) {
+                int recordType = r.read();
+                switch (recordType) {
+                    case -1  -> { return false; }
+                    case 'H' -> {
+                        Utils.readString(r, 6); // program name
+                        Utils.readWord(r);  // load address
+                        Utils.readWord(r);  // program length
+                        Utils.skipLine(r);
+                    }
+                    case 'T' -> {
+                        int addr = Utils.readWord(r);
+                        int len = Utils.readByte(r);
+                        for (int i = 0; i < len; i++) {
+                            setByte(addr + i, Utils.readByte(r));
+                        }
+                        Utils.skipLine(r);
+                    }
+                    case 'E' -> {
+                        setPC(Utils.readWord(r));  // execution start address
+                        Utils.skipLine(r);
+                        return true;
+                    }
+                    case '\r', '\n' -> { }
+                    default  -> Utils.skipLine(r);  // M, D, R
+                }
+            }
+        } catch (IOException | IllegalArgumentException e) {
+            System.err.println("Load error: " + e.getMessage());
+            return false;
         }
     }
 
