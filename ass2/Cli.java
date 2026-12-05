@@ -23,9 +23,7 @@ public class Cli {
         });
     }
 
-    private static void require(String[] tokens, int n, String usage) {
-        if (tokens.length < n) throw new IllegalArgumentException("Usage: " + usage);
-    }
+    // ================ Main loop ================
 
     public void run() {
         while (true) {
@@ -61,6 +59,10 @@ public class Cli {
             }
         }
     }
+
+    // ===========================================
+
+    // ================ Commands ================
 
     public void load(String path) {
         try (Reader r = new FileReader(path)) {
@@ -101,6 +103,14 @@ public class Cli {
         System.out.println("Speed: " + machine.getSpeed() + " Hz");
     }
 
+    // ==========================================
+
+    // ================= Helpers =================
+
+    private static void require(String[] tokens, int n, String usage) {
+        if (tokens.length < n) throw new IllegalArgumentException("Usage: " + usage);
+    }
+
     private static int parseInt(String s) {
         try {
             return Integer.parseInt(s);
@@ -108,4 +118,6 @@ public class Cli {
             throw new IllegalArgumentException("Not a number: " + s);
         }
     }
+
+    // ===========================================
 }
