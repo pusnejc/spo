@@ -49,6 +49,10 @@ public class Cli {
                     case "start" -> start();
                     case "regs"  -> regs();
                     case "step"  -> step();
+                    case "speed" -> {
+                        require(parts, 2, "speed <hz>");
+                        speed(parseInt(parts[1]));
+                    }
                     case "quit"  -> { return; }
                     default -> System.err.println("Unknown command: " + parts[0]);
                 }
@@ -90,5 +94,18 @@ public class Cli {
     private void step() {
         machine.step();
         System.out.printf("PC=0x%06X%n", machine.getPC());
+    }
+
+    private void speed(int value) {
+        machine.setSpeed(value);
+        System.out.println("Speed: " + machine.getSpeed() + " Hz");
+    }
+
+    private static int parseInt(String s) {
+        try {
+            return Integer.parseInt(s);
+        } catch (NumberFormatException e) {
+            throw new IllegalArgumentException("Not a number: " + s);
+        }
     }
 }
