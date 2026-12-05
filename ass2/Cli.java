@@ -48,6 +48,7 @@ public class Cli {
                     }
                     case "start" -> start();
                     case "regs"  -> regs();
+                    case "step"  -> step();
                     case "quit"  -> { return; }
                     default -> System.err.println("Unknown command: " + parts[0]);
                 }
@@ -84,5 +85,10 @@ public class Cli {
         System.out.printf("T  = %06X%n", machine.getT());
         System.out.printf("PC = %06X%n", machine.getPC());
         System.out.printf("SW = %06X%n", machine.getSW());
+    }
+
+    private void step() {
+        machine.step();
+        System.out.printf("PC=0x%06X%n", machine.getPC());
     }
 }
