@@ -51,6 +51,7 @@ public class Cli {
                         require(parts, 2, "speed <hz>");
                         speed(parseInt(parts[1]));
                     }
+                    case "help"  -> help();
                     case "quit"  -> { return; }
                     default -> System.err.println("Unknown command: " + parts[0]);
                 }
@@ -101,6 +102,16 @@ public class Cli {
     private void speed(int value) {
         machine.setSpeed(value);
         System.out.println("Speed: " + machine.getSpeed() + " Hz");
+    }
+
+    private void help() {
+        System.out.println("load <file>   load an OBJ file");
+        System.out.println("start         run the program (Ctrl+C to stop)");
+        System.out.println("step          execute one instruction");
+        System.out.println("regs          print registers");
+        System.out.println("speed <hz>    set clock speed");
+        System.out.println("help          print this help message");
+        System.out.println("quit          exit (Ctrl+C at the prompt also exits)");
     }
 
     // ==========================================
