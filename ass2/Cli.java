@@ -42,12 +42,13 @@ public class Cli {
             try {
                 switch (parts[0]) {
                     case "" -> { }
-                    case "load" -> {
+                    case "load"  -> {
                         require(parts, 2, "load <file>");
                         load(parts[1]);
                     }
                     case "start" -> start();
-                    case "quit" -> { return; }
+                    case "regs"  -> regs();
+                    case "quit"  -> { return; }
                     default -> System.err.println("Unknown command: " + parts[0]);
                 }
             } catch (IllegalArgumentException e) {
@@ -72,5 +73,16 @@ public class Cli {
             machine.stop();
         }
         System.out.printf("Stopped at PC=0x%06X%n", machine.getPC());
+    }
+
+    private void regs() {
+        System.out.printf("A  = %06X%n", machine.getA());
+        System.out.printf("X  = %06X%n", machine.getX());
+        System.out.printf("L  = %06X%n", machine.getL());
+        System.out.printf("B  = %06X%n", machine.getB());
+        System.out.printf("S  = %06X%n", machine.getS());
+        System.out.printf("T  = %06X%n", machine.getT());
+        System.out.printf("PC = %06X%n", machine.getPC());
+        System.out.printf("SW = %06X%n", machine.getSW());
     }
 }
