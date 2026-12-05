@@ -45,8 +45,8 @@ public class Cli {
                         load(parts[1]);
                     }
                     case "start" -> start();
-                    case "regs"  -> regs();
                     case "step"  -> step();
+                    case "regs"  -> regs();
                     case "speed" -> {
                         require(parts, 2, "speed <hz>");
                         speed(parseInt(parts[1]));
@@ -83,6 +83,11 @@ public class Cli {
         System.out.printf("Stopped at PC=0x%06X%n", machine.getPC());
     }
 
+    private void step() {
+        machine.step();
+        System.out.printf("PC=0x%06X%n", machine.getPC());
+    }
+
     private void regs() {
         System.out.printf("A  = %06X%n", machine.getA());
         System.out.printf("X  = %06X%n", machine.getX());
@@ -92,11 +97,6 @@ public class Cli {
         System.out.printf("T  = %06X%n", machine.getT());
         System.out.printf("PC = %06X%n", machine.getPC());
         System.out.printf("SW = %06X%n", machine.getSW());
-    }
-
-    private void step() {
-        machine.step();
-        System.out.printf("PC=0x%06X%n", machine.getPC());
     }
 
     private void speed(int value) {
