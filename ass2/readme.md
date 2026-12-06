@@ -15,6 +15,7 @@ If an OBJ file is given, it is loaded at startup.
 | `start`      | run the program (Ctrl+C to stop)    |
 | `step`       | execute one instruction             |
 | `regs`       | print registers                     |
+| `mem <addr> [len]` | print memory (addr in hex, len in decimal) |
 | `speed <hz>` | set clock speed (default 1000 Hz)   |
 | `help`       | list commands                       |
 | `quit`       | exit                                |

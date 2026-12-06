@@ -47,9 +47,15 @@ public class Cli {
                     case "start" -> start();
                     case "step"  -> step();
                     case "regs"  -> regs();
+                    case "mem"   -> {
+                        require(parts, 2, "mem <addr> [len]");
+                        int addr = parseInt(parts[1], 16);
+                        int len = (parts.length > 2) ? parseInt(parts[2], 10) : 16;
+                        mem(addr, len);
+                    }
                     case "speed" -> {
                         require(parts, 2, "speed <hz>");
-                        speed(parseInt(parts[1]));
+                        speed(parseInt(parts[1], 10));
                     }
                     case "help"  -> help();
                     case "quit"  -> { return; }
@@ -99,19 +105,45 @@ public class Cli {
         System.out.printf("SW = %06X%n", machine.getSW());
     }
 
+    // hex dump, 16 bytes per row: address, bytes, ASCII
+    private void mem(int addr, int len) {
+        if (addr < 0 || addr > Machine.MAX_ADDRESS) {
+            throw new IllegalArgumentException(String.format("Address out of range: %X", addr));
+        }
+        if (len <= 0) throw new IllegalArgumentException("Length must be positive");
+        int end = Math.min(addr + len, Machine.MAX_ADDRESS + 1);
+
+        for (int row = addr; row < end; row += 16) {
+            StringBuilder hex = new StringBuilder();
+            StringBuilder ascii = new StringBuilder();
+            for (int i = 0; i < 16; i++) {
+                if (i == 8) hex.append(' ');
+                if (row + i < end) {
+                    int b = machine.getByte(row + i);
+                    hex.append(String.format("%02X ", b));
+                    ascii.append(b >= 32 && b < 127 ? (char) b : '.');
+                } else {
+                    hex.append("   ");
+                }
+            }
+            System.out.printf("%06X  %s %s%n", row, hex, ascii);
+        }
+    }
+
     private void speed(int value) {
         machine.setSpeed(value);
         System.out.println("Speed: " + machine.getSpeed() + " Hz");
     }
 
     private void help() {
-        System.out.println("load <file>   load an OBJ file");
-        System.out.println("start         run the program (Ctrl+C to stop)");
-        System.out.println("step          execute one instruction");
-        System.out.println("regs          print registers");
-        System.out.println("speed <hz>    set clock speed");
-        System.out.println("help          print this help message");
-        System.out.println("quit          exit (Ctrl+C at the prompt also exits)");
+        System.out.println("load <file>       load an OBJ file");
+        System.out.println("start             run the program (Ctrl+C to stop)");
+        System.out.println("step              execute one instruction");
+        System.out.println("regs              print registers");
+        System.out.println("mem <addr> [len]  print memory (addr in hex, len in decimal)");
+        System.out.println("speed <hz>        set clock speed");
+        System.out.println("help              print this help message");
+        System.out.println("quit              exit (Ctrl+C at the prompt also exits)");
     }
 
     // ==========================================
@@ -122,9 +154,9 @@ public class Cli {
         if (tokens.length < n) throw new IllegalArgumentException("Usage: " + usage);
     }
 
-    private static int parseInt(String s) {
+    private static int parseInt(String s, int radix) {
         try {
-            return Integer.parseInt(s);
+            return Integer.parseInt(s, radix);
         } catch (NumberFormatException e) {
             throw new IllegalArgumentException("Not a number: " + s);
         }
