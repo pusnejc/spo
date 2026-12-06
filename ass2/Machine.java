@@ -2,7 +2,10 @@ package ass2;
 
 import java.io.IOException;
 import java.io.Reader;
+import java.util.Collection;
 import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.Set;
 import java.util.Timer;
 import java.util.TimerTask;
@@ -28,6 +31,8 @@ public class Machine {
     private int instrAddr;
 
     private final Set<Integer> breakpoints = new TreeSet<>();   // sorted, easier to print
+    private final Map<String, Watch> watches = new LinkedHashMap<>();   // by name, in insertion order
+    private Watch watchHit;  // watch changed by the last instruction, null if none
 
     public Machine() {
         A = X = L = B = S = T = PC = SW = 0;
@@ -379,13 +384,19 @@ public class Machine {
     // ================== Clock ==================
 
     public void step() {
+        watchHit = null;
+        for (Watch w : watches.values()) w.snapshot();
         try {
-        execute();
+            execute();
         } catch (IllegalArgumentException e) {   // e.g. address out of bounds
             error(e.getMessage());
             return;
         }
-        if (getPC() == instrAddr || isBreakpoint(getPC())) stop();
+        for (Watch w : watches.values()) {
+            if (w.changed() && watchHit == null) watchHit = w;
+        }
+        // stop on halt, breakpoint or changed watch
+        if (getPC() == instrAddr || isBreakpoint(getPC()) || watchHit != null) stop();
     }
 
     public void start() {
@@ -495,6 +506,35 @@ public class Machine {
 
     public Set<Integer> getBreakpoints() {
         return Collections.unmodifiableSet(breakpoints);
+    }
+
+    // ===========================================
+
+    // ================= Watches =================
+
+    public void addWatch(Watch w) {
+        w.snapshot();  // reads the value once, throws if the address is invalid
+        watches.put(w.getName(), w);
+    }
+
+    public boolean removeWatch(String name) {
+        return watches.remove(name) != null;
+    }
+
+    public void clearWatches() {
+        watches.clear();
+    }
+
+    public boolean isWatch(String name) {
+        return watches.containsKey(name);
+    }
+
+    public Collection<Watch> getWatches() {
+        return Collections.unmodifiableCollection(watches.values());
+    }
+
+    public Watch getWatchHit() {
+        return watchHit;
     }
 
     // ===========================================

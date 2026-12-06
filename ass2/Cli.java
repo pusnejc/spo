@@ -5,6 +5,7 @@ import java.io.BufferedReader;
 import java.io.FileReader;
 import java.io.IOException;
 import java.io.InputStreamReader;
+import java.util.function.IntSupplier;
 
 import sun.misc.Signal;
 
@@ -51,6 +52,11 @@ public class Cli {
                         else if (parts[1].equals("clear")) clearBreakpoints();
                         else toggleBreakpoint(parseInt(parts[1], 16));
                     }
+                    case "watch" -> {
+                        if (parts.length < 2) listWatches();
+                        else if (parts[1].equals("clear")) clearWatches();
+                        else toggleWatch(parseWatch(parts));
+                    }
                     case "regs"  -> regs();
                     case "mem"   -> {
                         require(parts, 2, "mem <addr> [len]");
@@ -92,13 +98,17 @@ public class Cli {
             machine.stop();
         }
         int pc = machine.getPC();
-        if (machine.isBreakpoint(pc)) System.out.printf("Hit a breakpoint at 0x%06X%n", pc);
+        Watch hit = machine.getWatchHit();
+        if (hit != null) printWatchHit(hit);
+        else if (machine.isBreakpoint(pc)) System.out.printf("Hit a breakpoint at 0x%06X%n", pc);
         else System.out.printf("Stopped at PC=0x%06X%n", pc);
     }
 
     private void step() {
         machine.step();
         System.out.printf("PC=0x%06X%n", machine.getPC());
+        Watch hit = machine.getWatchHit();
+        if (hit != null) printWatchHit(hit);
     }
 
     private void toggleBreakpoint(int addr) {
@@ -125,6 +135,37 @@ public class Cli {
     private void clearBreakpoints() {
         machine.clearBreakpoints();
         System.out.println("All breakpoints removed");
+    }
+
+    private void toggleWatch(Watch w) {
+        if (machine.isWatch(w.getName())) {
+            machine.removeWatch(w.getName());
+            System.out.println("Watch removed: " + w.getName());
+        } else {
+            machine.addWatch(w);
+            System.out.printf("Watch set: %s = %X%n", w.getName(), w.getValue());
+        }
+    }
+
+    private void listWatches() {
+        if (machine.getWatches().isEmpty()) {
+            System.out.println("No watches");
+            return;
+        }
+        System.out.println("Watches:");
+        for (Watch w : machine.getWatches()) {
+            System.out.printf("  %s = %X%n", w.getName(), w.getValue());
+        }
+    }
+
+    private void clearWatches() {
+        machine.clearWatches();
+        System.out.println("All watches removed");
+    }
+
+    private void printWatchHit(Watch w) {
+        System.out.printf("Watch %s changed: %X -> %X (PC=0x%06X)%n",
+                w.getName(), w.getBefore(), w.getAfter(), machine.getPC());
     }
 
     private void regs() {
@@ -174,6 +215,10 @@ public class Cli {
         System.out.println("step              execute one instruction");
         System.out.println("break [addr]      list breakpoints, or toggle one at addr (hex)");
         System.out.println("break clear       remove all breakpoints");
+        System.out.println("watch [reg]       list watches, or toggle a register watch (A, X, ..., SW)");
+        System.out.println("watch byte <addr> toggle a watch on a memory byte (hex)");
+        System.out.println("watch word <addr> toggle a watch on a memory word (hex)");
+        System.out.println("watch clear       remove all watches");
         System.out.println("regs              print registers");
         System.out.println("mem <addr> [len]  print memory (addr in hex, len in decimal)");
         System.out.println("speed <hz>        set clock speed");
@@ -195,6 +240,35 @@ public class Cli {
         } catch (NumberFormatException e) {
             throw new IllegalArgumentException("Not a number: " + s);
         }
+    }
+
+    // watch <reg> | watch byte <addr> | watch word <addr>
+    private Watch parseWatch(String[] parts) {
+        String usage = "watch [<reg> | byte <addr> | word <addr> | clear]";
+        String kind = parts[1].toLowerCase();
+
+        if (kind.equals("byte") || kind.equals("word")) {
+            require(parts, 3, usage);
+            int addr = parseInt(parts[2], 16);
+            String name = String.format("%s 0x%06X", kind, addr);
+            return kind.equals("byte")
+                    ? new Watch(name, () -> machine.getByte(addr))
+                    : new Watch(name, () -> machine.getWord(addr));
+        }
+
+        String reg = parts[1].toUpperCase();
+        IntSupplier source = switch (reg) {
+            case "A"  -> machine::getA;
+            case "X"  -> machine::getX;
+            case "L"  -> machine::getL;
+            case "B"  -> machine::getB;
+            case "S"  -> machine::getS;
+            case "T"  -> machine::getT;
+            case "PC" -> machine::getPC;
+            case "SW" -> machine::getSW;
+            default   -> throw new IllegalArgumentException("Usage: " + usage);
+        };
+        return new Watch(reg, source);
     }
 
     // ===========================================

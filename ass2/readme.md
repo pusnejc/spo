@@ -16,6 +16,10 @@ If an OBJ file is given, it is loaded at startup.
 | `step`       | execute one instruction             |
 | `break [addr]` | list breakpoints, or toggle one at addr (hex) |
 | `break clear` | remove all breakpoints |
+| `watch [reg]` | list watches, or toggle a register watch (A, X, L, B, S, T, PC, SW) |
+| `watch byte <addr>` | toggle a watch on a memory byte (hex) |
+| `watch word <addr>` | toggle a watch on a memory word (hex) |
+| `watch clear` | remove all watches |
 | `regs`       | print registers                     |
 | `mem <addr> [len]` | print memory (addr in hex, len in decimal) |
 | `speed <hz>` | set clock speed (default 1000 Hz)   |
@@ -24,3 +28,5 @@ If an OBJ file is given, it is loaded at startup.
 
 Ctrl+C while a program runs stops it and returns to the prompt;
 Ctrl+C at the prompt exits.
+
+Execution stops when it reaches a breakpoint or when a watched value changes.
