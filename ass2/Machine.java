@@ -379,8 +379,13 @@ public class Machine {
     // ================== Clock ==================
 
     public void step() {
+        try {
         execute();
-        if (getPC() == instrAddr || isBreakpoint(getPC())) stop();    // stop on halt or breakpoint
+        } catch (IllegalArgumentException e) {   // e.g. address out of bounds
+            error(e.getMessage());
+            return;
+        }
+        if (getPC() == instrAddr || isBreakpoint(getPC())) stop();
     }
 
     public void start() {
