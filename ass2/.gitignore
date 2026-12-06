@@ -1,4 +1,5 @@
 *.class
+*.dev
 out/
 bin/
 .vscode/
