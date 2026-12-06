@@ -117,7 +117,7 @@ public class Machine {
 
     private static void addrCheck(int addr) {
         if (addr < 0 || addr > MAX_ADDRESS) {
-            throw new IllegalArgumentException("Address out of bounds: " + addr);
+            throw new IllegalArgumentException(String.format("Address out of bounds: 0x%X", addr));
         }
     }
 
