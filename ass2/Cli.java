@@ -46,6 +46,11 @@ public class Cli {
                     }
                     case "start" -> start();
                     case "step"  -> step();
+                    case "break" -> {
+                        if (parts.length < 2) listBreakpoints();
+                        else if (parts[1].equals("clear")) clearBreakpoints();
+                        else toggleBreakpoint(parseInt(parts[1], 16));
+                    }
                     case "regs"  -> regs();
                     case "mem"   -> {
                         require(parts, 2, "mem <addr> [len]");
@@ -86,12 +91,40 @@ public class Cli {
         } catch (InterruptedException e) {
             machine.stop();
         }
-        System.out.printf("Stopped at PC=0x%06X%n", machine.getPC());
+        int pc = machine.getPC();
+        if (machine.isBreakpoint(pc)) System.out.printf("Hit a breakpoint at 0x%06X%n", pc);
+        else System.out.printf("Stopped at PC=0x%06X%n", pc);
     }
 
     private void step() {
         machine.step();
         System.out.printf("PC=0x%06X%n", machine.getPC());
+    }
+
+    private void toggleBreakpoint(int addr) {
+        if (machine.isBreakpoint(addr)) {
+            machine.removeBreakpoint(addr);
+            System.out.printf("Breakpoint removed at 0x%06X%n", addr);
+        } else {
+            machine.addBreakpoint(addr);
+            System.out.printf("Breakpoint set at 0x%06X%n", addr);
+        }
+    }
+
+    private void listBreakpoints() {
+        if (machine.getBreakpoints().isEmpty()) {
+            System.out.println("No breakpoints");
+            return;
+        }
+        System.out.println("Breakpoints:");
+        for (int addr : machine.getBreakpoints()) {
+            System.out.printf("  0x%06X%n", addr);
+        }
+    }
+
+    private void clearBreakpoints() {
+        machine.clearBreakpoints();
+        System.out.println("All breakpoints removed");
     }
 
     private void regs() {
@@ -139,6 +172,8 @@ public class Cli {
         System.out.println("load <file>       load an OBJ file");
         System.out.println("start             run the program (Ctrl+C to stop)");
         System.out.println("step              execute one instruction");
+        System.out.println("break [addr]      list breakpoints, or toggle one at addr (hex)");
+        System.out.println("break clear       remove all breakpoints");
         System.out.println("regs              print registers");
         System.out.println("mem <addr> [len]  print memory (addr in hex, len in decimal)");
         System.out.println("speed <hz>        set clock speed");

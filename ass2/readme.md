@@ -14,6 +14,8 @@ If an OBJ file is given, it is loaded at startup.
 | `load <file>`| load an OBJ file                    |
 | `start`      | run the program (Ctrl+C to stop)    |
 | `step`       | execute one instruction             |
+| `break [addr]` | list breakpoints, or toggle one at addr (hex) |
+| `break clear` | remove all breakpoints |
 | `regs`       | print registers                     |
 | `mem <addr> [len]` | print memory (addr in hex, len in decimal) |
 | `speed <hz>` | set clock speed (default 1000 Hz)   |
