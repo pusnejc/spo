@@ -1,9 +1,12 @@
 package ass2;
 
+import java.io.IOException;
+import java.io.Reader;
+import java.util.Collections;
+import java.util.Set;
 import java.util.Timer;
 import java.util.TimerTask;
-import java.io.Reader;
-import java.io.IOException;
+import java.util.TreeSet;
 
 public class Machine {
 
@@ -23,6 +26,8 @@ public class Machine {
     private volatile Timer timer;  // null when not running
     private int speedHz = 1000;
     private int instrAddr;
+
+    private final Set<Integer> breakpoints = new TreeSet<>();   // sorted, easier to print
 
     public Machine() {
         A = X = L = B = S = T = PC = SW = 0;
@@ -375,7 +380,7 @@ public class Machine {
 
     public void step() {
         execute();
-        if (getPC() == instrAddr) stop();    // halt on infinite loop
+        if (getPC() == instrAddr || isBreakpoint(getPC())) stop();    // stop on halt or breakpoint
     }
 
     public void start() {
@@ -460,6 +465,31 @@ public class Machine {
             System.err.println("Load error: " + e.getMessage());
             return false;
         }
+    }
+
+    // ===========================================
+
+    // =============== Breakpoints ===============
+
+    public void addBreakpoint(int addr) {
+        addrCheck(addr);
+        breakpoints.add(addr);
+    }
+
+    public boolean removeBreakpoint(int addr) {
+        return breakpoints.remove(addr);
+    }
+
+    public void clearBreakpoints() {
+        breakpoints.clear();
+    }
+
+    public boolean isBreakpoint(int addr) {
+        return breakpoints.contains(addr);
+    }
+
+    public Set<Integer> getBreakpoints() {
+        return Collections.unmodifiableSet(breakpoints);
     }
 
     // ===========================================
